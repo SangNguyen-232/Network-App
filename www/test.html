@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AsynapRous Chat Demo</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        max-width: 900px;
+      }
+      section {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+      input,
+      button {
+        margin: 4px 0;
+        padding: 6px 8px;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      #messages {
+        height: 180px;
+        overflow-y: auto;
+        border: 1px solid #ccc;
+        padding: 8px;
+        background: #fafafa;
+      }
+      .ok {
+        color: green;
+      }
+      .err {
+        color: darkred;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Hybrid Chat Demo</h1>
+    <p>Use this page to demonstrate login, peer registration, and chat APIs.</p>
+
+    <section>
+      <h3>1) Login (Basic Auth)</h3>
+      <div class="row">
+        <input id="username" placeholder="Username" value="user" />
+        <input
+          id="password"
+          type="password"
+          placeholder="Password"
+          value="pass"
+        />
+        <button onclick="login()">Login</button>
+      </div>
+      <div id="loginStatus"></div>
+    </section>
+
+    <section>
+      <h3>2) Peer Registration</h3>
+      <div class="row">
+        <input id="peerId" placeholder="Peer ID" value="peer-demo-1" />
+        <input id="peerIp" placeholder="Peer IP" value="127.0.0.1" />
+        <input id="peerPort" placeholder="Peer Port" value="9999" />
+        <button onclick="submitInfo()">Submit Info</button>
+        <button onclick="getList()">Get Peer List</button>
+      </div>
+      <pre id="peerList"></pre>
+    </section>
+
+    <section>
+      <h3>3) Channel Chat</h3>
+      <div class="row">
+        <input id="channel" placeholder="Channel" value="general" />
+        <input
+          id="targetPeer"
+          placeholder="Target Peer ID"
+          value="peer-demo-1"
+        />
+      </div>
+      <div class="row">
+        <input id="chatMsg" placeholder="Message" style="min-width: 320px" />
+        <button onclick="sendPeer()">Send To Peer</button>
+        <button onclick="broadcastPeer()">Broadcast</button>
+      </div>
+      <div id="messages"></div>
+    </section>
+
+    <script>
+      function logMsg(text, ok = true) {
+        const box = document.getElementById("messages");
+        const row = document.createElement("div");
+        row.className = ok ? "ok" : "err";
+        row.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      async function api(path, method, data = null, extraHeaders = {}) {
+        const headers = { "Content-Type": "application/json", ...extraHeaders };
+        const options = { method, headers };
+        if (data !== null) {
+          options.body = JSON.stringify(data);
+        }
+        const res = await fetch(path, options);
+        const text = await res.text();
+        return { status: res.status, text };
+      }
+
+      async function login() {
+        const username = document.getElementById("username").value;
+        const password = document.getElementById("password").value;
+        const token = btoa(`${username}:${password}`);
+        try {
+          const result = await api(
+            "/login",
+            "POST",
+            { username },
+            { Authorization: `Basic ${token}` },
+          );
+          document.getElementById("loginStatus").textContent =
+            `Status ${result.status}: ${result.text}`;
+          logMsg(`Login response: ${result.status}`, result.status === 200);
+        } catch (err) {
+          logMsg(`Login failed: ${err.message}`, false);
+        }
+      }
+
+      async function submitInfo() {
+        const payload = {
+          peer_id: document.getElementById("peerId").value,
+          ip: document.getElementById("peerIp").value,
+          port: Number(document.getElementById("peerPort").value),
+          nickname: "demo-user",
+        };
+        try {
+          const result = await api("/submit-info", "POST", payload);
+          logMsg(
+            `submit-info: ${result.status} ${result.text}`,
+            result.status === 200,
+          );
+        } catch (err) {
+          logMsg(`submit-info failed: ${err.message}`, false);
+        }
+      }
+
+      async function getList() {
+        try {
+          const result = await api("/get-list", "GET");
+          document.getElementById("peerList").textContent = result.text;
+          logMsg(`get-list: ${result.status}`, result.status === 200);
+        } catch (err) {
+          logMsg(`get-list failed: ${err.message}`, false);
+        }
+      }
+
+      async function sendPeer() {
+        const payload = {
+          peer_id: document.getElementById("targetPeer").value,
+          channel: document.getElementById("channel").value,
+          message: document.getElementById("chatMsg").value,
+        };
+        try {
+          const result = await api("/send-peer", "POST", payload);
+          logMsg(
+            `send-peer: ${result.status} ${result.text}`,
+            result.status === 200,
+          );
+        } catch (err) {
+          logMsg(`send-peer failed: ${err.message}`, false);
+        }
+      }
+
+      async function broadcastPeer() {
+        const payload = {
+          channel: document.getElementById("channel").value,
+          message: document.getElementById("chatMsg").value,
+        };
+        try {
+          const result = await api("/broadcast-peer", "POST", payload);
+          logMsg(
+            `broadcast-peer: ${result.status} ${result.text}`,
+            result.status === 200,
+          );
+        } catch (err) {
+          logMsg(`broadcast-peer failed: ${err.message}`, false);
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Login / Register</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+      .login-container {
+        background: white;
+        padding: 40px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        width: 300px;
+      }
+      h1 { text-align: center; color: #333; margin-bottom: 30px; }
+      .form-group { margin-bottom: 15px; }
+      label { display: block; margin-bottom: 5px; color: #555; font-weight: bold; }
+      input[type="text"], input[type="password"] {
+        width: 100%; padding: 10px; border: 1px solid #ddd;
+        border-radius: 4px; box-sizing: border-box; font-size: 14px;
+      }
+      .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+      button {
+        flex: 1; padding: 10px; border: none; border-radius: 4px;
+        font-size: 16px; cursor: pointer; color: white;
+      }
+      .btn-login { background: #667eea; }
+      .btn-login:hover { background: #764ba2; }
+      .btn-register { background: #48bb78; }
+      .btn-register:hover { background: #38a169; }
+      .error { color: red; margin-top: 10px; text-align: center; font-size: 14px;}
+      .success { color: green; margin-top: 10px; text-align: center; font-size: 14px;}
+    </style>
+    <script>
+      async function handleLogin() {
+        const u = document.getElementById("username").value;
+        const p = document.getElementById("password").value;
+        const msgDiv = document.getElementById("msg");
+
+        try {
+          const encoded = btoa(u + ":" + p);
+          const response = await fetch("/login", {
+            method: "POST",
+            headers: { Authorization: "Basic " + encoded },
+          });
+          const result = await response.json();
+
+          if (response.ok && result.ok) {
+            sessionStorage.setItem("username", u);
+            sessionStorage.setItem("loginTime", new Date().toISOString());
+            window.location.href = "/chat.html";
+          } else {
+            msgDiv.className = "error";
+            msgDiv.textContent = result.message || "Đăng nhập thất bại";
+          }
+        } catch (err) {
+          msgDiv.className = "error";
+          msgDiv.textContent = "Lỗi kết nối: " + err.message;
+        }
+      }
+
+      async function handleRegister() {
+        const u = document.getElementById("username").value;
+        const p = document.getElementById("password").value;
+        const msgDiv = document.getElementById("msg");
+
+        if (!u || !p) {
+          msgDiv.className = "error";
+          msgDiv.textContent = "Vui lòng nhập Username và Password để đăng ký";
+          return;
+        }
+
+        try {
+          const encoded = btoa(u + ":" + p);
+          const response = await fetch("/register", {
+            method: "POST",
+            headers: { Authorization: "Basic " + encoded },
+          });
+          const result = await response.json();
+
+          if (response.ok && result.ok) {
+            msgDiv.className = "success";
+            msgDiv.textContent = "Đăng ký thành công! Hãy bấm Login để vào chat.";
+          } else {
+            msgDiv.className = "error";
+            msgDiv.textContent = result.message || "Đăng ký thất bại";
+          }
+        } catch (err) {
+          msgDiv.className = "error";
+          msgDiv.textContent = "Lỗi kết nối: " + err.message;
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="login-container">
+      <h1>AsynapRous</h1>
+      <div>
+        <div class="form-group">
+          <label>Username:</label>
+          <input type="text" id="username" required />
+        </div>
+        <div class="form-group">
+          <label>Password:</label>
+          <input type="password" id="password" required />
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-login" onclick="handleLogin()">Login</button>
+          <button type="button" class="btn-register" onclick="handleRegister()">Register</button>
+        </div>
+      </div>
+      <div id="msg"></div>
+    </div>
+  </body>
+</html>

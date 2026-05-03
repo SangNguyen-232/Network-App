@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AsynapRous Chat</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: Arial, sans-serif;
+        background: #f5f5f5;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+      .header {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 15px 20px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-shrink: 0;
+      }
+      .logout-btn {
+        background: #ff6b6b;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .main-container {
+        display: flex;
+        gap: 20px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      /* Cột bên trái (Sidebar) */
+      .sidebar {
+        width: 350px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        overflow-y: auto;
+        padding-right: 5px;
+      }
+      .panel {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .panel h3 {
+        margin-bottom: 15px;
+        font-size: 16px;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 8px;
+      }
+      .form-group {
+        margin-bottom: 10px;
+      }
+      .form-group label {
+        display: block;
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 5px;
+        color: #555;
+      }
+      .form-group input {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+      .btn {
+        background: #667eea;
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        width: 100%;
+        font-size: 14px;
+      }
+      .btn-secondary {
+        background: #48bb78;
+      }
+
+      /* Danh sách Item (Peer / Channel) */
+      .list-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        border: 1px solid #eee;
+        border-radius: 4px;
+        margin-bottom: 8px;
+        background: #fafafa;
+      }
+      .list-item.active {
+        border-color: #667eea;
+        background: #ebf4ff;
+      }
+      .badge {
+        font-size: 10px;
+        padding: 3px 6px;
+        border-radius: 12px;
+        color: white;
+        margin-left: 5px;
+      }
+      .badge.joined {
+        background: #48bb78;
+      }
+      .badge.available {
+        background: #a0aec0;
+      }
+      .action-btn {
+        font-size: 12px;
+        padding: 4px 8px;
+        width: auto;
+      }
+
+      /* Khung Chat Chính */
+      .chat-area {
+        flex: 1;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+      }
+      .chat-header {
+        padding: 15px;
+        border-bottom: 1px solid #eee;
+        font-weight: bold;
+        color: #333;
+        background: #fafafa;
+        border-radius: 8px 8px 0 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .chat-header #chat-header-title {
+        flex: 1;
+        min-width: 0;
+      }
+      .btn-clear-chat {
+        background: transparent;
+        color: #c53030;
+        border: 1px solid #fc8181;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .btn-clear-chat:hover {
+        background: #fff5f5;
+      }
+      .chat-box {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .message {
+        max-width: 70%;
+        padding: 10px 14px;
+        border-radius: 15px;
+        font-size: 14px;
+        line-height: 1.4;
+      }
+      .message.sent {
+        background: #667eea;
+        color: white;
+        align-self: flex-end;
+        border-bottom-right-radius: 2px;
+      }
+      .message.received {
+        background: #e2e8f0;
+        color: #333;
+        align-self: flex-start;
+        border-bottom-left-radius: 2px;
+      }
+      .message-info {
+        font-size: 11px;
+        margin-bottom: 4px;
+        opacity: 0.8;
+      }
+
+      .input-area {
+        padding: 15px;
+        border-top: 1px solid #eee;
+        display: flex;
+        gap: 10px;
+      }
+      .input-area input {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 20px;
+        outline: none;
+      }
+      .input-area .btn {
+        width: auto;
+        border-radius: 20px;
+        padding: 0 20px;
+      }
+
+      .empty-state {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #888;
+        flex-direction: column;
+        gap: 10px;
+      }
+    </style>
+
+    <script>
+      let currentUser = sessionStorage.getItem("username");
+      let currentChatType = null;
+      let currentChatTarget = null;
+      let lastTimestamp = 0;
+      let pollInterval = null;
+      /** Tránh hiển thị trùng cùng một tin (poll trùng lặp / sync) */
+      let seenMsgIds = new Set();
+
+      if (!currentUser) window.location.href = "/login";
+
+      window.onload = () => {
+        document.getElementById("ui-username").innerText = currentUser;
+        loadPeers();
+        loadChannels();
+      };
+
+      async function logout() {
+        // Dừng vòng lặp Smart Polling
+        if (pollInterval) clearInterval(pollInterval);
+        
+        await fetchAPI("/logout", "POST");
+        sessionStorage.clear();
+        window.location.href = "/login.html"; 
+      }
+
+      async function fetchAPI(path, method = "GET", payload = null) {
+        try {
+          const options = {
+            method,
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+          };
+
+          if (payload) options.body = JSON.stringify(payload);
+
+          const response = await fetch(path, options);
+
+          // CHỈ BẮT LỖI 401 ĐỂ LOGOUT
+          if (response.status === 401) {
+            console.error(`[Lỗi Xác Thực] Backend từ chối API ${path}.`);
+            alert("Phiên đăng nhập hết hạn hoặc bị từ chối!");
+            logout();
+            return null;
+          }
+
+          return await response.json();
+        } catch (err) {
+          console.error(`Lỗi gọi API ${path}:`, err);
+          return null;
+        }
+      }
+
+      async function registerPeer() {
+        const ip = document.getElementById("my-ip").value;
+        const port = document.getElementById("my-port").value;
+
+        const res = await fetchAPI("/register-peer", "POST", {
+          ip,
+          port: parseInt(port),
+        });
+        if (res && res.status === "ok") {
+          alert("Báo danh thành công! Đã kết nối vào mạng lưới.");
+          loadPeers();
+          loadChannels();
+        } else {
+          alert(res?.message || "Lỗi báo danh");
+        }
+      }
+
+      async function loadPeers() {
+        const res = await fetchAPI("/get-list", "GET");
+        if (res && res.status === "ok") {
+          const container = document.getElementById("peer-list-container");
+          container.innerHTML = "";
+
+          if (res.peers.length === 0) {
+            container.innerHTML = `<p style="font-size:12px; color:#888;">Chưa có ai online.</p>`;
+            return;
+          }
+
+          res.peers.forEach((p) => {
+            const isActive =
+              currentChatType === "peer" && currentChatTarget === p.peer_id;
+            container.innerHTML += `
+            <div class="list-item ${isActive ? "active" : ""}">
+              <div>
+                <b>${p.peer_id}</b> 
+                <div style="font-size:10px; color:#888;">${p.ip}:${p.port}</div>
+              </div>
+              <button class="btn btn-secondary action-btn" onclick="openPeerChat('${p.peer_id}')">Chat</button>
+            </div>
+          `;
+          });
+        }
+      }
+
+      async function loadChannels() {
+        const res = await fetchAPI("/list-channels", "GET");
+        if (res && res.status === "ok") {
+          const container = document.getElementById("channel-list-container");
+          container.innerHTML = "";
+
+          res.channels.forEach((c) => {
+            const isActive =
+              currentChatType === "channel" && currentChatTarget === c.name;
+            const badge = c.is_joined
+              ? `<span class="badge joined">Joined</span>`
+              : `<span class="badge available">Available</span>`;
+
+            const btn = c.is_joined
+              ? `<button class="btn btn-secondary action-btn" onclick="openChannelChat('${c.name}')">Mở</button>`
+              : `<button class="btn action-btn" onclick="joinChannel('${c.name}')">Vào</button>`;
+
+            container.innerHTML += `
+            <div class="list-item ${isActive ? "active" : ""}">
+              <div><b># ${c.name}</b> ${badge} <div style="font-size:10px; color:#888;">(${c.member_count} tv)</div></div>
+              ${btn}
+            </div>
+          `;
+          });
+        }
+      }
+
+      async function createChannel() {
+        const name = document.getElementById("new-channel-name").value.trim();
+        if (!name) return;
+        const res = await fetchAPI("/create-channel", "POST", {
+          channel: name,
+        });
+        if (res && res.status === "ok") {
+          document.getElementById("new-channel-name").value = "";
+          loadChannels();
+          openChannelChat(name);
+        } else alert(res?.message || "Lỗi tạo kênh");
+      }
+
+      async function joinChannel(name) {
+        const res = await fetchAPI("/join-channel", "POST", { channel: name });
+        if (res && res.status === "ok") {
+          loadChannels();
+          openChannelChat(name);
+        } else alert(res?.message || "Lỗi tham gia kênh");
+      }
+
+      async function openPeerChat(peerId) {
+        currentChatType = "peer";
+        currentChatTarget = peerId;
+        lastTimestamp = 0;
+
+        setupChatWindow(`Đang nhắn riêng với: ${peerId}`, true);
+
+        await fetchAPI("/connect-peer", "POST", { target_peer_id: peerId });
+        startPolling();
+      }
+
+      function openChannelChat(channelName) {
+        currentChatType = "channel";
+        currentChatTarget = channelName;
+        lastTimestamp = 0;
+
+        setupChatWindow(`Kênh: # ${channelName}`, true);
+        startPolling();
+      }
+
+      function setupChatWindow(title, showClearBtn) {
+        document.getElementById("empty-chat-state").style.display = "none";
+        document.getElementById("active-chat-container").style.display = "flex";
+        document.getElementById("chat-header-title").innerText = title;
+        document.getElementById("chat-messages").innerHTML = "";
+        seenMsgIds = new Set();
+        const clearBtn = document.getElementById("btn-clear-chat");
+        clearBtn.style.display = showClearBtn ? "inline-block" : "none";
+
+        loadPeers();
+        loadChannels();
+      }
+
+      async function clearCurrentConversation() {
+        if (!currentChatTarget || !currentChatType) return;
+        const label =
+          currentChatType === "peer"
+            ? `toàn bộ tin với ${currentChatTarget}`
+            : `toàn bộ tin trong kênh #${currentChatTarget}`;
+        if (
+          !confirm(
+            `Xóa ${label} trên máy chủ? Mọi thành viên kênh sẽ không còn thấy lịch sử (đối với kênh nhóm).`,
+          )
+        ) {
+          return;
+        }
+
+        let path;
+        let payload;
+        if (currentChatType === "peer") {
+          path = "/delete-peer-chat";
+          payload = { target_peer_id: currentChatTarget };
+        } else {
+          path = "/delete-channel-chat";
+          payload = { channel: currentChatTarget };
+        }
+
+        const res = await fetchAPI(path, "POST", payload);
+        if (res && res.status === "ok") {
+          lastTimestamp = 0;
+          seenMsgIds.clear();
+          document.getElementById("chat-messages").innerHTML = "";
+        } else {
+          alert(res?.message || "Không xóa được cuộc trò chuyện.");
+        }
+      }
+
+      async function sendMessage() {
+        const input = document.getElementById("message-input");
+        const msg = input.value.trim();
+        if (!msg) return;
+
+        input.value = "";
+
+        if (currentChatType === "peer") {
+          await fetchAPI("/send-peer", "POST", {
+            target_peer_id: currentChatTarget,
+            message: msg,
+          });
+        } else {
+          await fetchAPI("/broadcast-peer", "POST", {
+            channel: currentChatTarget,
+            message: msg,
+          });
+        }
+
+        pollMessages();
+      }
+
+      function startPolling() {
+        if (pollInterval) clearInterval(pollInterval);
+        pollMessages();
+        pollInterval = setInterval(pollMessages, 1000);
+      }
+
+      async function pollMessages() {
+        if (!currentChatTarget) return;
+
+        let res;
+        if (currentChatType === "peer") {
+          res = await fetchAPI("/get-peer-history", "POST", {
+            target_peer_id: currentChatTarget,
+            after_timestamp: lastTimestamp,
+          });
+        } else {
+          res = await fetchAPI("/get-channel-history", "POST", {
+            channel: currentChatTarget,
+            after_timestamp: lastTimestamp,
+          });
+        }
+
+        if (res && res.status === "ok" && res.messages.length > 0) {
+          const box = document.getElementById("chat-messages");
+
+          res.messages.forEach((m) => {
+            const dedupeKey =
+              m.msg_id ||
+              `${m.sender}|${m.timestamp}|${String(m.message || "")}`;
+            if (seenMsgIds.has(dedupeKey)) {
+              lastTimestamp = Math.max(lastTimestamp, m.timestamp);
+              return;
+            }
+            seenMsgIds.add(dedupeKey);
+
+            const isMe = m.sender === currentUser;
+            const tsMs =
+              m.timestamp > 9999999999
+                ? m.timestamp
+                : m.timestamp * 1000;
+            const timeStr = new Date(tsMs).toLocaleTimeString(
+              [],
+              { hour: "2-digit", minute: "2-digit" },
+            );
+
+            box.innerHTML += `
+            <div class="message ${isMe ? "sent" : "received"}">
+              <div class="message-info">${m.sender} - ${timeStr}</div>
+              ${m.message}
+            </div>
+          `;
+            lastTimestamp = Math.max(lastTimestamp, m.timestamp);
+          });
+
+          box.scrollTop = box.scrollHeight;
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="header">
+      <h2>
+        AsynapRous
+        <span style="font-size: 14px; font-weight: normal"
+          >| Chào, <b id="ui-username">...</b></span
+        >
+      </h2>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="main-container">
+      <div class="sidebar">
+        <div class="panel">
+          <h3>1. Khai báo trạng thái (Go Online)</h3>
+          <div style="display: flex; gap: 10px">
+            <div class="form-group" style="flex: 2">
+              <label>My IP</label
+              ><input type="text" id="my-ip" value="127.0.0.1" />
+            </div>
+            <div class="form-group" style="flex: 1">
+              <label title="Cổng TCP P2P của bạn (không trùng 9001/9002 HTTP)">Port P2P</label
+              ><input type="number" id="my-port" value="9701" />
+            </div>
+          </div>
+          <button class="btn btn-secondary" onclick="registerPeer()">
+            Báo danh & Online
+          </button>
+        </div>
+
+        <div class="panel">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: baseline;
+            "
+          >
+            <h3>2. Peers Đang Online</h3>
+            <button
+              class="btn"
+              style="width: auto; padding: 3px 8px; font-size: 11px"
+              onclick="loadPeers()"
+            >
+              Refresh
+            </button>
+          </div>
+          <div id="peer-list-container"></div>
+        </div>
+
+        <div class="panel">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: baseline;
+            "
+          >
+            <h3>3. Kênh Chat Nhóm</h3>
+            <button
+              class="btn"
+              style="width: auto; padding: 3px 8px; font-size: 11px"
+              onclick="loadChannels()"
+            >
+              Refresh
+            </button>
+          </div>
+          <div style="display: flex; gap: 5px; margin-bottom: 10px">
+            <input
+              type="text"
+              id="new-channel-name"
+              placeholder="Tên kênh mới..."
+              style="
+                flex: 1;
+                padding: 6px;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+              "
+            />
+            <button
+              class="btn btn-secondary action-btn"
+              onclick="createChannel()"
+            >
+              Tạo
+            </button>
+          </div>
+          <div id="channel-list-container"></div>
+        </div>
+      </div>
+
+      <div class="chat-area" id="chat-area">
+        <div class="empty-state" id="empty-chat-state">
+          <h2 style="color: #cbd5e0">Chưa chọn cuộc hội thoại</h2>
+          <p>
+            Hãy khai báo Online, sau đó chọn một Peer hoặc Kênh để bắt đầu chat.
+          </p>
+        </div>
+
+        <div
+          style="display: none; flex-direction: column; flex: 1"
+          id="active-chat-container"
+        >
+          <div class="chat-header">
+            <span id="chat-header-title">Đang chat với...</span>
+            <button
+              type="button"
+              class="btn-clear-chat"
+              id="btn-clear-chat"
+              style="display: none"
+              onclick="clearCurrentConversation()"
+            >
+              Xóa cuộc trò chuyện
+            </button>
+          </div>
+          <div class="chat-box" id="chat-messages"></div>
+          <div class="input-area">
+            <input
+              type="text"
+              id="message-input"
+              placeholder="Nhập tin nhắn..."
+              autocomplete="off"
+              onkeypress="if (event.key === 'Enter') sendMessage();"
+            />
+            <button class="btn" onclick="sendMessage()">Gửi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
