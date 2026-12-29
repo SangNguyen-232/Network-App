@@ -81,7 +81,7 @@ class Request():
             if path == '/':
                 path = '/index.html'
         except Exception:
-            return None, None
+            return None, None, None
 
         return method, path, version
              
@@ -91,7 +91,7 @@ class Request():
         headers = {}
         for line in lines[1:]:
             if not line.strip():
-                continue
+                break
             # Chấp nhận cả "Key: value" và "Key:value" (một số proxy/client)
             if ':' in line:
                 key, val = line.split(':', 1)
@@ -111,7 +111,6 @@ class Request():
         """Prepares the entire request with the given parameters."""
 
         # Prepare the request line from the request header
-        print("[Request] prepare request missg {}".format(request))
         self.method, self.path, self.version = self.extract_request_line(request)
         print("[Request] {} path {} version {}".format(self.method, self.path, self.version))
 
@@ -127,7 +126,6 @@ class Request():
             self.routes = routes
             print("[Request] Routing METHOD {} path {}".format(self.method, self.path))
             self.hook = routes.get((self.method, self.path))
-            print("[Request] Hook has request {}".format(request))
             #
             # self.hook manipulation goes here
             # ...

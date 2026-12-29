@@ -240,7 +240,7 @@
       /** Tránh hiển thị trùng cùng một tin (poll trùng lặp / sync) */
       let seenMsgIds = new Set();
 
-      if (!currentUser) window.location.href = "/login";
+      if (!currentUser) window.location.href = "/login.html";
 
       window.onload = () => {
         document.getElementById("ui-username").innerText = currentUser;
@@ -270,10 +270,12 @@
           const response = await fetch(path, options);
 
           // CHỈ BẮT LỖI 401 ĐỂ LOGOUT
-          if (response.status === 401) {
+          if (response.status === 401 && path !== "/logout") {
             console.error(`[Lỗi Xác Thực] Backend từ chối API ${path}.`);
             alert("Phiên đăng nhập hết hạn hoặc bị từ chối!");
-            logout();
+            if (pollInterval) clearInterval(pollInterval);
+            sessionStorage.clear();
+            window.location.replace("/login.html");
             return null;
           }
 
@@ -315,15 +317,13 @@
           res.peers.forEach((p) => {
             const isActive =
               currentChatType === "peer" && currentChatTarget === p.peer_id;
-            container.innerHTML += `
-            <div class="list-item ${isActive ? "active" : ""}">
-              <div>
-                <b>${p.peer_id}</b> 
-                <div style="font-size:10px; color:#888;">${p.ip}:${p.port}</div>
-              </div>
-              <button class="btn btn-secondary action-btn" onclick="openPeerChat('${p.peer_id}')">Chat</button>
-            </div>
-          `;
+            const row = document.createElement("div");
+            row.className = isActive ? "list-item active" : "list-item";
+            row.innerHTML = '<div><b></b><div style="font-size:10px; color:#888;"></div></div><button class="btn btn-secondary action-btn">Chat</button>';
+            row.querySelector("b").textContent = p.peer_id;
+            row.querySelector(":scope > div > div").textContent = `${p.ip}:${p.port}`;
+            row.querySelector("button").addEventListener("click", () => openPeerChat(p.peer_id));
+            container.append(row);
           });
         }
       }
@@ -337,20 +337,19 @@
           res.channels.forEach((c) => {
             const isActive =
               currentChatType === "channel" && currentChatTarget === c.name;
-            const badge = c.is_joined
-              ? `<span class="badge joined">Joined</span>`
-              : `<span class="badge available">Available</span>`;
-
-            const btn = c.is_joined
-              ? `<button class="btn btn-secondary action-btn" onclick="openChannelChat('${c.name}')">Mở</button>`
-              : `<button class="btn action-btn" onclick="joinChannel('${c.name}')">Vào</button>`;
-
-            container.innerHTML += `
-            <div class="list-item ${isActive ? "active" : ""}">
-              <div><b># ${c.name}</b> ${badge} <div style="font-size:10px; color:#888;">(${c.member_count} tv)</div></div>
-              ${btn}
-            </div>
-          `;
+            const row = document.createElement("div");
+            row.className = isActive ? "list-item active" : "list-item";
+            row.innerHTML = '<div><b></b> <span></span><div style="font-size:10px; color:#888;"></div></div><button class="btn action-btn"></button>';
+            row.querySelector("b").textContent = "# " + c.name;
+            const badge = row.querySelector("span");
+            badge.className = c.is_joined ? "badge joined" : "badge available";
+            badge.textContent = c.is_joined ? "Joined" : "Available";
+            row.querySelector(":scope > div > div").textContent = `(${c.member_count} tv)`;
+            const button = row.querySelector("button");
+            button.classList.toggle("btn-secondary", c.is_joined);
+            button.textContent = c.is_joined ? "Mở" : "Vào";
+            button.addEventListener("click", () => c.is_joined ? openChannelChat(c.name) : joinChannel(c.name));
+            container.append(row);
           });
         }
       }
@@ -510,12 +509,13 @@
               { hour: "2-digit", minute: "2-digit" },
             );
 
-            box.innerHTML += `
-            <div class="message ${isMe ? "sent" : "received"}">
-              <div class="message-info">${m.sender} - ${timeStr}</div>
-              ${m.message}
-            </div>
-          `;
+            const item = document.createElement("div");
+            item.className = isMe ? "message sent" : "message received";
+            const info = document.createElement("div");
+            info.className = "message-info";
+            info.textContent = `${m.sender} - ${timeStr}`;
+            item.append(info, document.createTextNode(m.message));
+            box.append(item);
             lastTimestamp = Math.max(lastTimestamp, m.timestamp);
           });
 

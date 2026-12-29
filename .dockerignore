@@ -1,0 +1,10 @@
+# Do not send the tracked chat databases or Python bytecode to the builder.
+**
+!start_proxy.py
+!start_sampleapp.py
+!apps/*.py
+!daemon/*.py
+!config/proxy.conf
+!static/**
+!www/*.html
+!tests/*.py

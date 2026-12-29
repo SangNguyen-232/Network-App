@@ -20,8 +20,9 @@ based on incoming requests.
 
 The current version supports MIME type detection, content loading and header formatting
 """
+from http import HTTPStatus
 import datetime
-import os
+from pathlib import Path
 import mimetypes
 from .dictionary import CaseInsensitiveDict
 
@@ -163,7 +164,7 @@ class Response():
             elif sub_type == 'html':
                 base_dir = BASE_DIR+"www/"
             else:
-                handle_text_other(sub_type)
+                base_dir = BASE_DIR + "static/"
         elif main_type == 'image':
             base_dir = BASE_DIR+"static/"
             self.headers['Content-Type']='image/{}'.format(sub_type)
@@ -198,9 +199,13 @@ class Response():
         :rtype tuple: (int, bytes) representing content length and content data.
         """
 
-        filepath = os.path.join(base_dir, path.lstrip('/'))
-
-        print("[Response] Serving the object at location {}".format(filepath))
+        # The sample app only publishes HTML and assets, never its Python modules.
+        root = Path(base_dir).resolve()
+        if root not in (Path("www").resolve(), Path("static").resolve()):
+            return -1, b""
+        filepath = (root / path.lstrip("/")).resolve()
+        if root not in filepath.parents or not filepath.is_file():
+            return -1, b""
             #
             #  TODO: implement the step of fetch the object file
             #        store in the return value of content
@@ -227,7 +232,7 @@ class Response():
         # rsphdr = self.headers
 
         status = self.status_code or 200
-        status_text = "OK" if status == 200 else "Unauthorized"
+        status_text = HTTPStatus(status).phrase
         
         header_lines = [f"HTTP/1.1 {status} {status_text}"]
         
@@ -294,7 +299,6 @@ class Response():
 
         :rtype bytes: complete HTTP response using prepared headers and content.
         """
-        print("[Response] Start build response with req {}".format(request))
 
         path = request.path
 
@@ -320,6 +324,8 @@ class Response():
             
             # Đọc file tĩnh
             length, content = self.build_content(request.path, base_dir)
+            if length < 0:
+                self.status_code = 404
             self._content = content
 
         # #

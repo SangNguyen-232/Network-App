@@ -23,6 +23,7 @@ Request and Response objects to handle client-server communication.
 import json
 
 from .request import Request
+from .http_input import read_request
 from .response import Response
 from .dictionary import CaseInsensitiveDict
 
@@ -108,7 +109,10 @@ class HttpAdapter:
         resp = self.response
 
         # Handle the request
-        msg = conn.recv(4096).decode()
+        msg = read_request(conn)
+        if msg is None:
+            conn.close()
+            return
         req.prepare(msg, routes)
         print("[HttpAdapter] Invoke handle_client connection {}".format(addr))
 
@@ -169,8 +173,8 @@ class HttpAdapter:
         # Response handler
         resp = self.response
 
-        print("[HttpAdapter] Invoke handle_client_coroutine connection {})".format(addr))
         addr = writer.get_extra_info("peername")
+        print("[HttpAdapter] Invoke handle_client_coroutine connection {}".format(addr))
 
         # TODO Handle the request asynchronously
         msg = await reader.read(1024)

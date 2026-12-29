@@ -461,7 +461,7 @@ def connect_peer(headers, body, current_user=None):
     target_peer = payload.get("target_peer_id")
     
     if not target_peer:
-        print(f"[API] ⚠️ connect-peer thiếu target_peer_id. Body: {body}")
+        print(f"[API] ⚠️ connect-peer thiếu target_peer_id")
         return {"status": "error", "message": "Thiếu target_peer_id"}, 400
 
     if target_peer == current_user:
@@ -557,7 +557,7 @@ def get_peer_history(headers, body, current_user=None):
     after_timestamp = payload.get("after_timestamp", 0)
     
     if not target_peer:
-        print(f"[API] ⚠️ get-peer-history thiếu target_peer_id. Body: {body}")
+        print(f"[API] ⚠️ get-peer-history thiếu target_peer_id")
         return {"status": "error", "message": "Thiếu target_peer_id"}, 400
 
     thread_key = get_thread_key(current_user, target_peer)

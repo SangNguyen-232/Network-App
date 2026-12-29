@@ -32,6 +32,7 @@ import threading
 from collections import defaultdict
 from .response import *
 from .httpadapter import HttpAdapter
+from .http_input import read_request
 from .dictionary import CaseInsensitiveDict
 
 #: A dictionary mapping hostnames to backend IP and port tuples.
@@ -171,11 +172,14 @@ def handle_client(ip, port, conn, addr, routes):
     :params routes (dict): dictionary mapping hostnames and location.
     """
 
-    request = conn.recv(65535).decode(errors="ignore")
+    request = read_request(conn)
+    if request is None:
+        conn.close()
+        return
 
     # Extract hostname
     hostname = ""
-    for line in request.splitlines():
+    for line in request.partition("\r\n\r\n")[0].splitlines():
         if line.lower().startswith('host:'):
             hostname = line.split(':', 1)[1].strip()
 

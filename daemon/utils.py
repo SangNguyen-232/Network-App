@@ -12,8 +12,7 @@
 
 
 import json
-from urllib.parse import unquote
-from urlparse import urlparse
+from urllib.parse import unquote, urlparse
 
 def build_p2p_http_request(ip, port, path, payload_dict):
     """

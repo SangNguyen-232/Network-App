@@ -1,0 +1,48 @@
+x-chat: &chat
+  build: .
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  proxy:
+    <<: *chat
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      # A TCP probe leaves the round-robin order unchanged.
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 2).close()"]
+      interval: 10s
+      timeout: 3s
+      start_period: 6s
+
+  # Share only networking. Both routing and replication use config/proxy.conf
+  # and the app skips its own loopback address when synchronizing changes.
+  app1:
+    <<: *chat
+    network_mode: service:proxy
+    command: ["python", "start_sampleapp.py", "--server-ip", "127.0.0.1", "--server-port", "9001"]
+    volumes:
+      - app1-data:/app/db
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:9001/login.html', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      start_period: 6s
+
+  app2:
+    <<: *chat
+    network_mode: service:proxy
+    command: ["python", "start_sampleapp.py", "--server-ip", "127.0.0.1", "--server-port", "9002"]
+    volumes:
+      - app2-data:/app/db
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:9002/login.html', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      start_period: 6s
+
+volumes:
+  app1-data:
+  app2-data:

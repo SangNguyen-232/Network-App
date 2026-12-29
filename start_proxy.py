@@ -56,7 +56,7 @@ def parse_virtual_hosts(config_file):
     """
 
     with open(config_file, 'r') as f:
-        config_text = f.read()
+        config_text = "\n".join(line.partition("#")[0] for line in f)
 
     # Match each host block
     host_blocks = re.findall(r'host\s+"([^"]+)"\s*\{(.*?)\}', config_text, re.DOTALL)
@@ -74,7 +74,7 @@ def parse_virtual_hosts(config_file):
         proxy_map[host] = map
 
         # Find dist_policy if present
-        policy_match = re.search(r'dist_policy\s+(\w+)', block)
+        policy_match = re.search(r'dist_policy\s+([\w-]+)', block)
         if policy_match:
             dist_policy_map = policy_match.group(1)
         else: #default policy is round_robin
